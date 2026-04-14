@@ -430,6 +430,19 @@ let localPresenceTimer = null;
 let localPruneTimer = null;
 let localStorageListenerInstalled = false;
 const LOCAL_PEER_TTL = 4500;
+const FORCE_LOCAL_MULTIPLAYER = (() => {
+    try {
+        const qs = new URLSearchParams(location.search);
+        if (qs.get('firebase') === '1') return false;
+        if (qs.get('localmp') === '1') return true;
+        const host = String(location.hostname || '').toLowerCase();
+        const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0';
+        const isFile = location.protocol === 'file:';
+        return isFile || (!isLocalHost && host.includes('github.io'));
+    } catch (_) {
+        return location.protocol === 'file:';
+    }
+})();
 
 // joystick
 let joystickX = 0;
@@ -1020,7 +1033,7 @@ async function initMultiplayer() {
 
     firebaseInitPromise = (async () => {
         try {
-            if (location.protocol === 'file:') {
+            if (FORCE_LOCAL_MULTIPLAYER) {
                 return initLocalMultiplayer();
             }
             setNetworkStatus('Firebase kimlik doğrulanıyor...');
@@ -1220,7 +1233,7 @@ function joinServer() {
         hubContainer.style.display = 'none';
         gameContainer.style.display = 'block';
         loadingScreen.style.display = 'flex';
-        serverLogs.innerHTML = `<p>Sunucu hazırlanıyor: <strong>${roomId}</strong></p><p>Firebase bağlantısı kontrol ediliyor...</p>`;
+        serverLogs.innerHTML = `<p>Sunucu hazırlanıyor: <strong>${roomId}</strong></p><p>Çok oyunculu bağlantı kontrol ediliyor...</p>`;
         setNetworkStatus(`Sunucu: <strong>${roomId}</strong> • Oyuncu: <strong>${playerName}</strong>`);
         addLog(`Kimlik doğrulanıyor (${playerName})...`);
         addLog(`Sunucuya bağlanılıyor: ${roomId}`);
